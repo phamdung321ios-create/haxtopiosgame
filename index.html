@@ -971,7 +971,7 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
 .ns-game-tile-bottom{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:2px}
 .ns-game-tile-bottom small{color:#c8d5e3;font-size:.64rem;font-weight:750}
 .ns-game-tile-arrow{font-size:1.18rem;color:#8af1d1;line-height:1}
-.ns-game-picker-no-results[hidden],.ns-selected-game[hidden],.ns-section-shortcuts[hidden],.ns-platform-empty[hidden]{display:none!important}
+.ns-game-picker[hidden],.ns-game-picker-no-results[hidden],.ns-selected-game[hidden],.ns-section-shortcuts[hidden],.ns-platform-empty[hidden]{display:none!important}
 .ns-game-picker-no-results{padding:18px;border:1px dashed rgba(255,255,255,.2);color:#b3c4d5;border-radius:13px;text-align:center;font-size:.78rem}
 .ns-selected-game{margin:26px 0 13px;padding:17px 20px;border-radius:17px;border:1px solid rgba(108,240,194,.2);background:linear-gradient(105deg,rgba(108,240,194,.08),rgba(122,168,255,.04));display:flex;align-items:center;justify-content:space-between;gap:16px;scroll-margin-top:110px}
 .ns-selected-game-eyebrow{font-size:.6rem;letter-spacing:.12em;font-weight:800;color:#80dfbf;display:block;margin-bottom:5px}
@@ -2285,13 +2285,14 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
     const visibleTiles=[...gameTiles.values()].filter(tile=>!tile.hidden).length;
     const noResults=document.getElementById('nsGamePickerNoResults');
     if(noResults) noResults.hidden=visibleTiles!==0;
-    const showResults=browseMode==='game'||browseMode==='all';
+    const showResults=browseMode==='game'||browseMode==='all'||browseMode==='search';
+    if(gamePicker) gamePicker.hidden=browseMode==='search';
     if(selectedBar){
       selectedBar.hidden=!showResults;
       const title=document.getElementById('nsSelectedGameTitle');
       const hint=document.getElementById('nsSelectedGameHint');
-      if(title) title.textContent=browseMode==='game'?gameMap.get(activeGame)?.title||'Game':'Tất cả phiên bản';
-      if(hint) hint.textContent=browseMode==='game'?`${gameMap.get(activeGame)?.cards.length||0} phiên bản hiện có • Mới cập nhật lên trước`:'Các bản đang có • Mới cập nhật lên trước';
+      if(title) title.textContent=browseMode==='search'?`Kết quả cho “${appSearch?.value.trim()||''}”`:browseMode==='game'?gameMap.get(activeGame)?.title||'Game':'Tất cả phiên bản';
+      if(hint) hint.textContent=browseMode==='search'?`${visible} bản tải khớp tên game • Mới cập nhật lên trước`:browseMode==='game'?`${gameMap.get(activeGame)?.cards.length||0} phiên bản hiện có • Mới cập nhật lên trước`:'Các bản đang có • Mới cập nhật lên trước';
     }
     sections.forEach(section=>{
       const groups=[...section.querySelectorAll('.ns-game-group')];
@@ -2313,9 +2314,9 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
       if(badge) badge.textContent=latestDate?`↗ MỚI NHẤT: ${latestDate.short}`:'';
     });
     if(showResults) sortSectionsByDisplayedApps();
-    if(emptyState) emptyState.hidden=true; // Không mở bảng lỗi rườm rà.
+    if(emptyState) emptyState.hidden=!(browseMode==='search'&&visible===0);
     if(searchStatus){
-      searchStatus.textContent=query?`Tìm thấy ${visibleTiles} game phù hợp • Chọn ảnh game để xem bản tải`:`${gameList.length} game có sẵn • Chọn ảnh game để xem bản tải`;
+      searchStatus.textContent=query?`Tìm thấy ${visible} bản tải phù hợp với “${appSearch?.value.trim()||''}”`:`${gameList.length} game có sẵn • Chọn ảnh game để xem bản tải`;
     }
     syncGameButtons();
   };
@@ -2342,9 +2343,10 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
     if(scroll) gamePicker?.scrollIntoView({behavior:'smooth',block:'start'});
   };
   gameTiles.forEach((tile,key)=>tile.addEventListener('click',()=>selectGame(key)));
-  // Chỉ lọc các ô ảnh game khi tìm; bản tải không bung ra cho đến lúc chọn game.
+  // Khi tìm, hiện trực tiếp mọi bản tải có tên khớp thay vì chỉ lọc ô nhóm game.
   appSearch?.addEventListener('input',()=>{
-    activeGame='all';browseMode='picker';
+    const query=appSearch.value.trim();
+    activeGame='all';browseMode=query?'search':'picker';
     applyFilters();
   });
   const searchDisclosure=document.getElementById('nsSearchDisclosure');
@@ -2374,10 +2376,10 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
     const query = headerSearch ? headerSearch.value.trim() : '';
     if (appSearch) appSearch.value = query;
     activeGame = 'all';
-    browseMode = 'picker';
+    browseMode = query ? 'search' : 'picker';
     applyFilters();
     activatePage('apps');
-    if (scrollToPicker) gamePicker?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scrollToPicker) document.getElementById(query ? 'nsSelectedGame' : 'nsGamePicker')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   headerSearch?.addEventListener('input', () => {
     syncHeaderSearch(headerSearch.value);
