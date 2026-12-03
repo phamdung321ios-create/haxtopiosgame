@@ -105,8 +105,9 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
 .ns-header-suggest-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 9px; border: 0; border-radius: 11px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
 .ns-header-suggest-item:hover, .ns-header-suggest-item.is-active { background: rgba(108,240,194,.1); }
 .ns-header-suggest-item img { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; object-fit: cover; border: 1px solid rgba(255,255,255,.09); }
-.ns-header-suggest-name { flex: 1 1 auto; min-width: 0; font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ns-header-suggest-meta { flex: 0 0 auto; font-size: .64rem; letter-spacing: .02em; color: var(--muted); white-space: nowrap; }
+.ns-header-suggest-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.ns-header-suggest-name { font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ns-header-suggest-meta { font-size: .64rem; letter-spacing: .02em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ns-header-suggest-empty { padding: 12px 10px; font-size: .76rem; color: var(--muted); }
 
 .hero { padding: 86px 0 48px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(380px, .88fr); gap: 54px; align-items: center; }
@@ -2476,7 +2477,10 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
       const access = card.dataset.access === 'key' ? '1 KEY' : 'NO KEY';
       const date = getUpdatedInfo(card)?.short;
       meta.textContent = date ? `${type} • ${access} • ${date}` : `${type} • ${access}`;
-      item.append(img, name, meta);
+      const copy = document.createElement('span');
+      copy.className = 'ns-header-suggest-copy';
+      copy.append(name, meta);
+      item.append(img, copy);
       headerSuggest.append(item);
     });
     suggestCards = matches;
