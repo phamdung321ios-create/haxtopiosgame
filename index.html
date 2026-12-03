@@ -88,7 +88,8 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
 .ghost-btn:hover { transform: translateY(-2px); background: rgba(255,255,255,.05); }
 .header-cta { min-height: 42px; border-radius: 13px; }
 /* Ô tìm kiếm nằm trên thanh đầu trang, cạnh Trang chủ / Tải game / Yêu thích. */
-.ns-header-search { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.035); color: #697688; flex: 0 1 300px; min-width: 0; transition: .2s ease; }
+.ns-header-search-wrap { position: relative; display: flex; flex: 0 1 300px; min-width: 0; }
+.ns-header-search { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,.035); color: #697688; flex: 1 1 auto; min-width: 0; transition: .2s ease; }
 .ns-header-search:hover { border-color: var(--line-strong); }
 .ns-header-search:focus-within { border-color: rgba(108,240,194,.28); box-shadow: 0 0 0 4px rgba(108,240,194,.045); background: #0d1218; }
 .ns-header-search svg { width: 17px; height: 17px; flex: 0 0 17px; }
@@ -97,8 +98,16 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
 .ns-header-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .ns-header-search-clear { border: 0; background: transparent; color: #8b98a8; font-size: 1.15rem; line-height: 1; cursor: pointer; padding: 0 2px; }
 .ns-header-search-clear:hover { color: var(--text); }
-@media (max-width: 930px) { .header-inner { gap: 14px; } .ns-header-search { flex: 1 1 auto; } }
+@media (max-width: 930px) { .header-inner { gap: 14px; } .ns-header-search-wrap { flex: 1 1 auto; } }
 @media (max-width: 480px) { .ns-header-search { height: 38px; padding: 0 10px; gap: 7px; } .ns-header-search input { font-size: .75rem; } }
+.ns-header-suggest { position: fixed; top: 0; left: 0; z-index: 60; max-height: min(58vh, 420px); overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line-strong); border-radius: 15px; background: #0c1117; box-shadow: 0 26px 62px rgba(0,0,0,.52); }
+.ns-header-suggest[hidden] { display: none; }
+.ns-header-suggest-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 9px; border: 0; border-radius: 11px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.ns-header-suggest-item:hover, .ns-header-suggest-item.is-active { background: rgba(108,240,194,.1); }
+.ns-header-suggest-item img { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; object-fit: cover; border: 1px solid rgba(255,255,255,.09); }
+.ns-header-suggest-name { flex: 1 1 auto; min-width: 0; font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ns-header-suggest-meta { flex: 0 0 auto; font-size: .64rem; letter-spacing: .02em; color: var(--muted); white-space: nowrap; }
+.ns-header-suggest-empty { padding: 12px 10px; font-size: .76rem; color: var(--muted); }
 
 .hero { padding: 86px 0 48px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(380px, .88fr); gap: 54px; align-items: center; }
 .eyebrow, .section-kicker { color: var(--accent); font-weight: 800; letter-spacing: .14em; font-size: .7rem; }
@@ -1167,11 +1176,14 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
 <a href="#apps" data-page-link="apps">Tải game</a>
 <a href="#favorites" data-page-link="favorites">Yêu thích <span class="ns-nav-fav-count" id="navFavCount">0</span></a>
 </nav>
+<div class="ns-header-search-wrap">
 <label aria-label="Tìm game" class="ns-header-search">
 <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
 <input autocomplete="off" id="headerSearch" placeholder="Tìm game…" type="search"/>
 <button aria-label="Xoá từ khoá tìm" class="ns-header-search-clear" id="headerSearchClear" hidden type="button">×</button>
 </label>
+<div aria-label="Gợi ý game" class="ns-header-suggest" id="headerSuggest" role="listbox" hidden></div>
+</div>
 <div class="header-actions">
 <button aria-expanded="false" aria-label="Mở thông báo" class="icon-btn" id="notificationBtn" type="button">
 <svg aria-hidden="true" viewbox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
@@ -2368,6 +2380,23 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
   // ===== Ô TÌM KIẾM TRÊN THANH ĐẦU TRANG (cạnh Trang chủ / Tải game / Yêu thích) =====
   const headerSearch = document.getElementById('headerSearch');
   const headerSearchClear = document.getElementById('headerSearchClear');
+  const headerSuggest = document.getElementById('headerSuggest');
+  const headerSearchWrap = headerSearch?.closest('.ns-header-search-wrap');
+  const SUGGEST_LIMIT = 8;
+  const positionSuggest = () => {
+    if (!headerSuggest || !headerSearchWrap) return;
+    const rect = headerSearchWrap.getBoundingClientRect();
+    const width = Math.min(370, window.innerWidth - 24);
+    let left = rect.left;
+    if (left + width > window.innerWidth - 12) left = window.innerWidth - 12 - width;
+    if (left < 12) left = 12;
+    headerSuggest.style.width = `${width}px`;
+    headerSuggest.style.left = `${left}px`;
+    headerSuggest.style.top = `${rect.bottom + 9}px`;
+  };
+  let suggestCards = [];
+  let suggestActive = -1;
+
   const syncHeaderSearch = (value) => {
     if (headerSearch && headerSearch.value !== value) headerSearch.value = value;
     if (headerSearchClear) headerSearchClear.hidden = !value;
@@ -2381,21 +2410,153 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
     activatePage('apps');
     if (scrollToPicker) document.getElementById(query ? 'nsSelectedGame' : 'nsGamePicker')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // ===== GỢI Ý GAME NGAY DƯỚI Ô TÌM KIẾM =====
+  const closeSuggest = () => {
+    if (headerSuggest) { headerSuggest.hidden = true; headerSuggest.innerHTML = ''; }
+    suggestCards = [];
+    suggestActive = -1;
+    headerSearch?.removeAttribute('aria-expanded');
+  };
+  const highlightSuggest = () => {
+    if (!headerSuggest) return;
+    [...headerSuggest.querySelectorAll('.ns-header-suggest-item')].forEach((item, index) => {
+      const on = index === suggestActive;
+      item.classList.toggle('is-active', on);
+      item.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) item.scrollIntoView({ block: 'nearest' });
+    });
+  };
+  const renderSuggest = () => {
+    if (!headerSuggest || !headerSearch) return;
+    const raw = headerSearch.value.trim();
+    if (!raw) { closeSuggest(); return; }
+    const query = normalize(raw);
+    const seen = new Set();
+    const matches = realAppCards
+      .filter(card => queryMatchesCard(card, query))
+      .sort((a, b) => getUpdatedStamp(b) - getUpdatedStamp(a))
+      .filter(card => {
+        const key = normalize(card.dataset.name || card.querySelector('h3')?.textContent || '');
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, SUGGEST_LIMIT);
+    headerSuggest.innerHTML = '';
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'ns-header-suggest-empty';
+      empty.textContent = `Không tìm thấy game nào khớp với “${raw}”`;
+      headerSuggest.append(empty);
+      positionSuggest();
+      headerSuggest.hidden = false;
+      headerSearch.setAttribute('aria-expanded', 'true');
+      suggestCards = [];
+      suggestActive = -1;
+      return;
+    }
+    matches.forEach((card, index) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'ns-header-suggest-item';
+      item.setAttribute('role', 'option');
+      item.dataset.suggestIndex = String(index);
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      const cover = card.querySelector('.app-media img')?.getAttribute('src');
+      if (cover) img.src = cover;
+      const name = document.createElement('span');
+      name.className = 'ns-header-suggest-name';
+      name.textContent = card.dataset.name || card.querySelector('h3')?.textContent?.trim() || 'Ứng dụng HAXTOP';
+      const meta = document.createElement('span');
+      meta.className = 'ns-header-suggest-meta';
+      const type = card.dataset.platform === 'android' ? 'Android' : 'iOS';
+      const access = card.dataset.access === 'key' ? '1 KEY' : 'NO KEY';
+      const date = getUpdatedInfo(card)?.short;
+      meta.textContent = date ? `${type} • ${access} • ${date}` : `${type} • ${access}`;
+      item.append(img, name, meta);
+      headerSuggest.append(item);
+    });
+    suggestCards = matches;
+    suggestActive = -1;
+    positionSuggest();
+    headerSuggest.hidden = false;
+    headerSearch.setAttribute('aria-expanded', 'true');
+  };
+  const pickSuggest = (index) => {
+    const card = suggestCards[index];
+    if (!card) return;
+    const name = (card.dataset.name || card.querySelector('h3')?.textContent || '').trim();
+    closeSuggest();
+    headerSearch.value = name;
+    syncHeaderSearch(name);
+    runHeaderSearch(false);
+    card.classList.remove('ns-app-spotlight');
+    void card.offsetWidth;
+    card.classList.add('ns-app-spotlight');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => card.classList.remove('ns-app-spotlight'), 2500);
+  };
+
   headerSearch?.addEventListener('input', () => {
     syncHeaderSearch(headerSearch.value);
     runHeaderSearch(false);
+    renderSuggest();
+  });
+  headerSearch?.addEventListener('focus', () => {
+    if (headerSearch.value.trim()) renderSuggest();
   });
   headerSearch?.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') { event.preventDefault(); runHeaderSearch(true); }
-    if (event.key === 'Escape') { headerSearch.value = ''; syncHeaderSearch(''); runHeaderSearch(false); }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!suggestCards.length) renderSuggest();
+      if (!suggestCards.length) return;
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      suggestActive = (suggestActive + step + suggestCards.length) % suggestCards.length;
+      highlightSuggest();
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (suggestActive >= 0) { pickSuggest(suggestActive); return; }
+      if (suggestCards.length === 1) { pickSuggest(0); return; }
+      runHeaderSearch(true);
+      return;
+    }
+    if (event.key === 'Escape') {
+      headerSearch.value = '';
+      syncHeaderSearch('');
+      closeSuggest();
+      runHeaderSearch(false);
+    }
+  });
+  headerSuggest?.addEventListener('click', (event) => {
+    const item = event.target.closest('.ns-header-suggest-item');
+    if (!item) return;
+    event.preventDefault();
+    pickSuggest(Number(item.dataset.suggestIndex));
+  });
+  window.addEventListener('resize', () => {
+    if (headerSuggest && !headerSuggest.hidden) positionSuggest();
   });
   headerSearchClear?.addEventListener('click', () => {
     headerSearch.value = '';
     syncHeaderSearch('');
+    closeSuggest();
     runHeaderSearch(false);
     headerSearch.focus({ preventScroll: true });
   });
-  appSearch?.addEventListener('input', () => syncHeaderSearch(appSearch.value));
+  document.addEventListener('click', (event) => {
+    if (!headerSuggest || headerSuggest.hidden) return;
+    if (event.target.closest('.ns-header-search-wrap')) return;
+    closeSuggest();
+  });
+  appSearch?.addEventListener('input', () => {
+    syncHeaderSearch(appSearch.value);
+    closeSuggest();
+  });
   if(appCount) appCount.textContent=String(realAppCards.length).padStart(2,'0');
   applyFilters();
   // ===== TỰ ĐỘNG TẠO LINK ĐẾN TỪNG THẺ ỨNG DỤNG =====
